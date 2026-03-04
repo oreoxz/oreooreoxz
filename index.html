@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Neon Car Game</title>
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial, sans-serif;
+}
+
+body{
+  overflow:hidden;
+  background:#111;
+  color:white;
+}
+
+.gameArea{
+  width:400px;
+  height:100vh;
+  background:#222;
+  margin:auto;
+  position:relative;
+  overflow:hidden;
+  border-left:5px solid white;
+  border-right:5px solid white;
+}
+
+.car{
+  width:50px;
+  height:80px;
+  background:cyan;
+  position:absolute;
+  bottom:120px;
+  left:175px;
+  border-radius:10px;
+  box-shadow:0 0 20px cyan;
+}
+
+.enemy{
+  width:50px;
+  height:80px;
+  background:magenta;
+  position:absolute;
+  border-radius:10px;
+  box-shadow:0 0 20px magenta;
+}
+
+.roadLine{
+  width:10px;
+  height:100px;
+  background:white;
+  position:absolute;
+  left:195px;
+}
+
+.score{
+  position:absolute;
+  top:20px;
+  left:20px;
+  font-size:20px;
+}
+
+.gameOver{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:30px;
+  display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="score">Score: 0</div>
+<div class="gameOver">💀 GAME OVER <br> Press Enter</div>
+<div class="gameArea"></div>
+
+<script>
+const gameArea = document.querySelector(".gameArea");
+const scoreDisplay = document.querySelector(".score");
+const gameOverText = document.querySelector(".gameOver");
+
+let player = { speed:5, score:0 };
+let keys = {};
+let gameStarted = false;
+
+/* Keyboard */
+document.addEventListener("keydown", e=>{
+  keys[e.key] = true;
+  if(e.key === "Enter" && !gameStarted){
+    startGame();
+  }
+});
+document.addEventListener("keyup", e=> keys[e.key] = false);
+
+/* Start Game */
+function startGame(){
+  gameStarted = true;
+  gameArea.innerHTML = "";
+  gameOverText.style.display = "none";
+  player.score = 0;
+  player.speed = 5;
+
+  // Create Road Lines
+  for(let i=0;i<5;i++){
+    let line = document.createElement("div");
+    line.classList.add("roadLine");
+    line.y = i * 150;
+    line.style.top = line.y + "px";
+    gameArea.appendChild(line);
+  }
+
+  // Create Player Car
+  let car = document.createElement("div");
+  car.classList.add("car");
+  gameArea.appendChild(car);
+  player.x = car.offsetLeft;
+  player.y = car.offsetTop;
+  player.car = car;
+
+  // Create Enemies
+  for(let i=0;i<3;i++){
+    let enemy = document.createElement("div");
+    enemy.classList.add("enemy");
+    enemy.y = (i+1) * -300;
+    enemy.style.top = enemy.y + "px";
+    enemy.style.left = Math.floor(Math.random()*350) + "px";
+    gameArea.appendChild(enemy);
+  }
+
+  window.requestAnimationFrame(gameLoop);
+}
+
+/* Collision */
+function isCollide(a,b){
+  let aRect = a.getBoundingClientRect();
+  let bRect = b.getBoundingClientRect();
+
+  return !(
+    aRect.bottom < bRect.top ||
+    aRect.top > bRect.bottom ||
+    aRect.right < bRect.left ||
+    aRect.left > bRect.right
+  );
+}
+
+/* Move Road */
+function moveLines(){
+  document.querySelectorAll(".roadLine").forEach(line=>{
+    if(line.y >= 600) line.y -= 750;
+    line.y += player.speed;
+    line.style.top = line.y + "px";
+  });
+}
+
+/* Move Enemies */
+function moveEnemies(){
+  document.querySelectorAll(".enemy").forEach(enemy=>{
+    if(isCollide(player.car, enemy)){
+      endGame();
+    }
+
+    if(enemy.y >= 750){
+      enemy.y = -300;
+      enemy.style.left = Math.floor(Math.random()*350) + "px";
+    }
+
+    enemy.y += player.speed;
+    enemy.style.top = enemy.y + "px";
+  });
+}
+
+/* Game Loop */
+function gameLoop(){
+  if(!gameStarted) return;
+
+  moveLines();
+  moveEnemies();
+
+  // Controls
+  if(keys["ArrowLeft"] && player.x > 0){
+    player.x -= player.speed;
+  }
+  if(keys["ArrowRight"] && player.x < 350){
+    player.x += player.speed;
+  }
+
+  player.car.style.left = player.x + "px";
+
+  player.score++;
+  player.speed = 5 + Math.floor(player.score/500);
+  scoreDisplay.innerText = "Score: " + player.score;
+
+  window.requestAnimationFrame(gameLoop);
+}
+
+/* End Game */
+function endGame(){
+  gameStarted = false;
+  gameOverText.style.display = "block";
+}
+</script>
+
+</body>
+</html>
